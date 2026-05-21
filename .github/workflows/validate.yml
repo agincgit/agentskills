@@ -1,0 +1,32 @@
+name: validate-skills
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install validator dependencies
+        run: pip install pyyaml
+
+      - name: Validate skill structure and metadata
+        run: python tools/validate-skills.py
+
+      - name: Smoke-test the spec-md-to-html converter
+        run: |
+          printf '# Smoke Test\n\n## Section\n\n- [ ] a criterion\n' > "${RUNNER_TEMP}/smoke.md"
+          python skills/spec-md-to-html/scripts/convert.py "${RUNNER_TEMP}/smoke.md"
+          test -f "${RUNNER_TEMP}/smoke.html" || { echo "no HTML produced"; exit 1; }
+          grep -q '<!DOCTYPE html>' "${RUNNER_TEMP}/smoke.html" || { echo "missing doctype"; exit 1; }
+          if grep -q '{{' "${RUNNER_TEMP}/smoke.html"; then echo "unreplaced template token"; exit 1; fi
+          echo "smoke test passed"

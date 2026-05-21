@@ -1,0 +1,84 @@
+# metadata.yaml — spec-md-to-html
+# Provider-agnostic skill manifest. Anthropic parses YAML name/description;
+# other providers ignore this file and read skill.md directly.
+
+name: spec-md-to-html
+version: 0.1.0
+
+# --- description doubles as the trigger condition -------------------------
+# This is the single highest-leverage field: it tells the host model exactly
+# when to invoke the skill, and just as importantly when NOT to.
+description: >
+  Convert an existing Markdown spec document into a clean, interactive,
+  standalone HTML page. Trigger when the user asks to migrate, convert, port,
+  or "turn into HTML" a spec — a PRD, RFC, design doc, requirements document,
+  technical spec, or acceptance-criteria file (often named spec.md,
+  requirements.md, design.md, prd.md, rfc-*.md, or living in a specs/ folder)
+  — or when the user wants a spec to be HTML instead of Markdown for review or
+  sharing. Do NOT trigger on: generic Markdown such as READMEs, changelogs,
+  meeting notes, or blog posts; HTML-to-Markdown reverse conversion; authoring
+  a brand-new spec from scratch; or specs that must stay Markdown because a
+  downstream tool consumes them (e.g. GitHub Spec Kit / .specify, MDX docs).
+
+# --- output -------------------------------------------------------------
+# A migrated spec is a review artifact, read by PMs, engineers, and
+# stakeholders — often on a phone or via a shared link. HTML follows the
+# deliverables-default-to-HTML guidance. The .md source is always preserved.
+output_format: html
+
+# --- trigger detail (human reference; hosts rely on `description`) -------
+triggers:
+  keywords:
+    - convert spec to html
+    - migrate spec
+    - spec to html
+    - turn spec into html
+    - html spec instead of markdown
+  file_patterns:
+    - spec.md
+    - "*-spec.md"
+    - requirements.md
+    - design.md
+    - design-doc.md
+    - prd.md
+    - "rfc-*.md"
+    - "specs/**/*.md"
+  do_not_trigger:
+    - README.md / CHANGELOG.md / CONTRIBUTING.md / generic notes
+    - HTML -> Markdown (reverse direction)
+    - authoring a brand-new spec from scratch
+    - a spec consumed directly by a Markdown-only toolchain
+
+# --- capabilities the host runtime must provide -------------------------
+required_capabilities:
+  - file_io          # required  — read .md, write .html
+  - text_processing  # required  — always available
+  - code_execution   # optional  — enables scripts/convert.py (batch + exact)
+
+# --- dependencies -------------------------------------------------------
+dependencies:
+  script_runtime: "Python 3.8+ — standard library only, zero pip installs"
+  python_packages: []
+  output_runtime:
+    - "Mermaid 10.x via CDN — loaded only by generated pages that contain a
+       diagram; degrades gracefully to a code block when offline."
+
+# --- portability notes --------------------------------------------------
+providers_supported: [claude, openai, gemini, local]
+adapters:
+  - adapters/claude.md   # SKILL.md YAML frontmatter wrapper
+  - adapters/openai.md   # function-calling schema
+  - adapters/gemini.md   # HTML-rendering surface notes
+  # Local models (e.g. via Ollama) need no adapter — the neutral skill.md
+  # plus on-demand references keep the context footprint small.
+
+# --- changelog ----------------------------------------------------------
+changelog:
+  - version: 0.1.0
+    date: 2026-05-21
+    notes: >
+      Initial release. Converts the spec subset of Markdown into an
+      interactive-but-tasteful, single-file HTML page (sticky scroll-spy TOC,
+      collapsible sections, persisted acceptance-criteria checkboxes, light/
+      dark, Mermaid via CDN with offline fallback). Single-file and batch
+      conversion. The Markdown source is never modified or deleted.
